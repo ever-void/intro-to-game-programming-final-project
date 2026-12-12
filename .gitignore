@@ -1,0 +1,6 @@
+/build/
+/vcpkg_installed/
+ 
+.vscode/
+.DS_Store
+Thumbs.db

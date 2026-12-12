@@ -1,0 +1,19 @@
+Level:
+  Objects:
+    - type: Player
+      Body:
+        x: 640.0
+        y: 360.0
+        angle: 0.0
+
+    - type: Crate
+      Body:
+        x: 850.0
+        y: 350.0
+        angle: 00
+
+    - type: Enemy
+      Body:
+        x: 350.0
+        y: 250.0
+        angle: 0.0

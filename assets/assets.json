@@ -1,0 +1,9 @@
+{
+  "textures": {
+    "background": "assets/backgrounds/game_background.png",
+    "player": "assets/sprites/player_rocket_thing.png",
+    "enemy": "assets/sprites/alien_thing.png",
+    "crate": "assets/sprites/crate.png",
+    "projectile": "assets/sprites/projectile.png"
+  }
+}

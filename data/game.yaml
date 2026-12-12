@@ -1,0 +1,15 @@
+# game:
+#   title: "Squirrel Quest"
+#   width: 1280
+#   height: 720
+#   fullscreen: false
+ 
+# player:
+#   name: "Scout"
+#   speed: 4.5
+#   lives: 3
+ 
+# levels:
+#   - forest
+#   - cave
+#   - mountain
