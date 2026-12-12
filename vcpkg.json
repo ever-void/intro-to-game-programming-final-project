@@ -1,10 +1,11 @@
 {
-  "name": "game-programming-project02",
+  "name": "game-programming-final-project",
   "version-string": "0.1.0",
   "builtin-baseline": "c8116498e44b0b4838646f24af845d236132014a",
   "dependencies": [
     "sdl2",
     "sdl2-image",
+    "sdl2-mixer",
     "yaml-cpp",
     "nlohmann-json",
     "box2d"

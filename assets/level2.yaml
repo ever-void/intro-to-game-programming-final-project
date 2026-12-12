@@ -1,0 +1,44 @@
+Level:
+  Name: Level 2
+  Width: 20
+  Height: 11
+  TileSize: 64
+
+  Map:
+    - "####################
+    - "#                  #"
+    - "#   III            #"
+    - "#                  #"
+    - "#                  #"
+    - "#        IIII      #"
+    - "#        IIII      #"
+    - "#                  #"
+    - "#                  #"
+    - "#                  #"
+    - "####################"
+
+  Player:
+    x: 128
+    y: 128
+  
+  Bowl: 
+    x: 1152
+    y: 576
+
+  Ingredients:
+    - type: Milk
+      x: 320
+      y: 192
+    - type: Flour
+      x: 960
+      y: 192
+    - type: Egg
+      x: 960
+      y: 576
+
+  Enemies:
+    - x: 1088
+      y: 128
+
+    - x: 192
+      y: 576
