@@ -30,6 +30,7 @@ add_executable(yaml_demo
     src/SaveManager.cpp
     src/LevelManager.cpp
     src/UIManager.cpp
+    src/Pathfinding.cpp
 )
 
 file(COPY assets DESTINATION ${CMAKE_BINARY_DIR})

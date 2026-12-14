@@ -16,12 +16,13 @@ class BodyComponent : public Component {
         BodyComponent(
             GameObject& parent, 
             b2World& world,
-            float x = 0.0f, 
-            float y = 0.0f, 
-            float angle = 0.0f,
+            float x, 
+            float y, 
+            float width,
+            float height,
             b2BodyType type = b2_dynamicBody,
-            float width = 45.0f,
-            float height = 45.0f
+            float density = 1.0f,
+            bool sensor = false
         );
 
         ~BodyComponent() override;
@@ -29,12 +30,10 @@ class BodyComponent : public Component {
         BodyComponent& operator=(const BodyComponent&) = delete;
 
         void update() override;
-        void draw() override;
+        void draw() override {};
 
         void syncFromPhysics();
-        void applyForce(float forceX, float forceY);
-        void setVelocity(float velocityX, float velocityY);
-        void setAngularVelocity(float radiansPerSecond);
+        void setVelocity(float pxPerSecondX, float pxPerSecondY);
 
         b2Body* getBody() const {
             return body;
@@ -45,6 +44,8 @@ class BodyComponent : public Component {
         float getHeight() const {
             return height;
         }
+
+        void setType(b2BodyType type);
 
         private:
             b2World* world{};

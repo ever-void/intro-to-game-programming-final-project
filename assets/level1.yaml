@@ -1,11 +1,9 @@
 Level:
   Name: Grilled Chese
-  Width: 20
-  Height: 11
   TileSize: 64
 
   Map:
-    - "####################
+    - "####################"
     - "#                  #"
     - "#                  #"
     - "#                  #"
@@ -18,21 +16,23 @@ Level:
     - "####################"
 
   Player:
-    x: 128
-    y: 128
+    x: 1
+    y: 1
+    
 
   Bowl: 
-    x: 1152
-    y: 576
+    x: 18
+    y: 9
 
   Ingredients:
     - type: Bread
-      x: 320
-      y: 192
+      x: 5
+      y: 2
     - type: Cheese
-      x: 960
-      y: 448
+      x: 15
+      y: 8
   
-  Enemies:
-      x: 1088
-      y: 128
+  Mice:
+    - 
+      x: 10
+      y: 5

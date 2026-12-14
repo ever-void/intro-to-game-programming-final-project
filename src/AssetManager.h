@@ -5,14 +5,14 @@
 
 class AssetManager {
     public:
-        explicit AssetManager(SDL_Renderer* renderer);
+        explicit AssetManager(SDL_Renderer* r) : renderer(r) {}
         ~AssetManager();
 
         AssetManager(const AssetManager&) = delete;
         AssetManager& operator=(const AssetManager&) = delete;
 
-        void loadFromJson(const std::string& jsonPath);
-        SDL_Texture* getTexture(const std::string& assetName) const;
+        void loadFromJson(const std::string& path);
+        SDL_Texture* getTexture(const std::string& name) const;
 
     private:
         SDL_Renderer* renderer {};

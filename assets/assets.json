@@ -1,9 +1,15 @@
 {
   "textures": {
-    "background": "assets/backgrounds/game_background.png",
+    "floor": "assets/backgrounds/game_background.png",
+    "wall": "assets/sprites/crate.png",
+    "island": "assets/sprites/crate.png",
     "player": "assets/sprites/player_rocket_thing.png",
-    "enemy": "assets/sprites/alien_thing.png",
-    "crate": "assets/sprites/crate.png",
-    "projectile": "assets/sprites/projectile.png"
+    "mouse": "assets/sprites/alien_thing.png",
+    "bread": "assets/sprites/projectile.png",
+    "cheese": "assets/sprites/projectile.png",
+    "milk": "assets/sprites/projectile.png",
+    "flour": "assets/sprites/projectile.png",
+    "egg": "assets/sprites/projectile.png",
+    "bowl": "assets/sprites/crate.png"
   }
 }

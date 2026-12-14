@@ -19,11 +19,11 @@ class GameObject {
             return *ptr;
         }
 
-        template<typename T>
+        template<class T>
         T* get() {
             for (auto& component : components) {
-                if (auto* result = dynamic_cast<T*>(component.get())) {
-                    return result;
+                if (auto* ptr = dynamic_cast<T*>(component.get())) {
+                    return ptr;
                 }
             }
             return nullptr;

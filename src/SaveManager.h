@@ -3,15 +3,15 @@
 #include <vector>
 
 struct GameSave {
-    int currentLevel = 1;
-    int remainingLives = 3;
+    int level = 1;
+    int lives = 3;
 
-    std::vector<std::string> depositedIngredients;
-    std::string gameProgress = "not_started";
+    std::vector<std::string> deposited;
 };
 
 class SaveManager {
-    static bool save(const GameSave& data, const std::string& filename = "saves/save.json");
-    static bool load(GameSave& data, const std::string& filename = "saves/save.json");
-    static void reset(const std::string& filename = "saves/save.json");
+    public:
+        static bool save(const GameSave& save, const std::string& path = "savegame.json");
+        static bool load(GameSave& save, const std::string& path = "savegame.json");
+        static void erase(const std::string& path = "savegame.json");
 };

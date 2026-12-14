@@ -33,9 +33,9 @@ bool SaveManager::save(const GameSave& data, const std::string& filename) {
     }
 }
 
-bool SaveManager::load(GameSave& data, const std::string& filename) {
+bool SaveManager::load(GameSave& save, const std::string& path) {
     try {
-        std::ifstream input(filename);
+        std::ifstream input(path);
 
         if (!input) {
             return false;
@@ -44,24 +44,61 @@ bool SaveManager::load(GameSave& data, const std::string& filename) {
         json file;
         input >> file;
 
-        data.currentLevel = file.value("currentLevel", 1);
-        data.remainingLives = file.value("remainingLives", 3);
-        data.depositedIngredients = file.value("depositedIngredients", std::vector<std::string>{});
-        data.gameProgress = file.value("gameProgress", "not_started");
+        save.level = file.value("level", 1);
+        save.lives = file.value("lives", 3);
+        save.deposited = file.value("deposited", std::vector<std::string>{});
+            return 
+                save.level >= 1 &&
+                save.level <= 2 &&
+                save.lives >= 0 &&
+                save.lives <= 3;
 
-        if (data.currentLevel < 1 || data.currentLevel > 2 || data.remainingLives < 0 || data.remainingLives > 3) {
-            return false;
-        }
 
-        return true;
+
+        // save.gameProgress = file.value("gameProgress", "not_started");
+
+        // if (data.currentLevel < 1 || data.currentLevel > 2 || data.remainingLives < 0 || data.remainingLives > 3) {
+        //     return false;
+        // }
+
+        // return true;
     }
-    catch (const std::exception& e) {
-        std::cerr << "Error loading game: " << e.what() << std::endl;
+    catch (...) {
         return false;
     }
 }
 
-void SaveManager::reset(const std::string& filename) {
-    GameSave fresh;
-    save(fresh, filename);
+bool SaveManager::save(
+    const GameSave& save,
+    const std::string& path
+) {
+    try {
+        json json = {
+            {"level", save.level},
+            {"lives", save.lives},
+            {"deposited", save.deposited}
+        };
+        std::ofstream file(path);
+
+        if (!file) {
+            return false;
+        }
+        f << json.dump(4);
+        return true;
+    } catch (...) {
+        return false;
+    }
 }
+
+void SaveManager::erase(
+    const std::string& path
+) {
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+}
+
+
+// void SaveManager::reset(const std::string& filename) {
+//     GameSave fresh;
+//     save(fresh, filename);
+// }

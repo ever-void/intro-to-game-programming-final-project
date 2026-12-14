@@ -7,14 +7,14 @@ SpriteComponent::SpriteComponent(
     GameObject& parent,
     SDL_Renderer* renderer,
     SDL_Texture* texture,
-    SDL_Color fallbackcolor,
+    SDL_Color color,
     int width,
     int height
 )
     : Component(parent),
       renderer(renderer),
       texture(texture),
-      fallbackcolor(fallbackcolor),
+      color(color),
       width(width),
       height(height) {}
 
@@ -52,10 +52,10 @@ void SpriteComponent::draw() {
     else {
         SDL_SetRenderDrawColor(
             renderer,
-            fallbackcolor.r,
-            fallbackcolor.g,
-            fallbackcolor.b,
-            fallbackcolor.a
+            color.r,
+            color.g,
+            color.b,
+            color.a
         );
 
         SDL_RenderFillRect(

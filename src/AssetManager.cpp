@@ -12,7 +12,9 @@ AssetManager::AssetManager(SDL_Renderer* renderer)
 
 AssetManager::~AssetManager() {
     for (auto& asset : textures) {
-        SDL_DestroyTexture(asset.second);
+        if (asset.second) {
+            SDL_DestroyTexture(asset.second);
+        }
     }
 }
 

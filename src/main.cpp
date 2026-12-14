@@ -13,7 +13,7 @@ int main()
 {
     SDL_SetMainReady();
 
-    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0)
     {
         std::cerr << "SDL_Init Error: " << SDL_GetError() << '\n';
         return 1;
@@ -26,7 +26,7 @@ int main()
     }
 
     SDL_Window* window = SDL_CreateWindow(
-        "Intro to game programming project",
+        "Cooking Chaos Demo",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
         1280,
@@ -47,7 +47,7 @@ int main()
     SDL_Renderer* renderer = SDL_CreateRenderer(
         window,
         -1,
-        SDL_RENDERER_ACCELERATED
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
     );
 
     if (!renderer)
@@ -72,7 +72,8 @@ int main()
 
     try
     {
-        Engine engine(renderer, "assets/level.yaml");
+        // Engine engine(renderer, "assets/level.yaml");
+        Engine engine(renderer);
 
         bool running = true;
         SDL_Event event;
@@ -89,6 +90,9 @@ int main()
                 }
 
                 Input::processEvent(event);
+            }
+            if (Input::justPressed(SDL_SCANCODE_ESCAPE)) {
+
             }
 
             engine.update();

@@ -7,8 +7,8 @@ class ControllerComponent : public Component {
         float speed{};
     
     public:
-        ControllerComponent(GameObject& parent, float speed = 4.0f);
+        ControllerComponent(GameObject& parent, float speed);
 
         void update() override;
-        void draw() override;
+        void draw() override {};
 };

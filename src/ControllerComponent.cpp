@@ -38,7 +38,7 @@ void ControllerComponent::update() {
     if (length > 0.0f) {
         vx /= length;
         vy /= length;
-        body -> angle = std::atan2(vy, vx) * 180.0f / PI;
+        // body -> angle = std::atan2(vy, vx) * 180.0f / PI;
     }
 
     body->vx = vx * speed;
