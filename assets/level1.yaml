@@ -1,6 +1,6 @@
 Level:
   Name: Grilled Chese
-  TileSize: 64
+  TileSize: 32
 
   Map:
     - "####################"

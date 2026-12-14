@@ -132,16 +132,20 @@ Engine::Entity& Engine::createEntity(
 ) {
     auto object = std::make_unique<GameObject>();
     auto [x, y] = gridToWorld(gx, gy);
+    const int scaledSize = std::max(
+        1,
+        static_cast<int>(std::lround(size * (tileSize / 64.0f)))
+    );
     auto& body = object -> add<BodyComponent>(
         world,
         x,
         y,
-        float(size),
-        float(size),
+        float(scaledSize),
+        float(scaledSize),
         kind == Kind::Ingredient
             ? b2_staticBody : b2_dynamicBody,
         1.0f,
-        false
+        kind == Kind::Ingredient
     );
 
     if (kind == Kind::Player) {
@@ -342,6 +346,8 @@ void Engine::setEntityPosition(
         0
     );
     body -> setVelocity(0,0);
+    body->x = x;
+    body->y = y;
     entity.gridX = gx;
     entity.gridY = gy;
 }
@@ -390,7 +396,7 @@ void Engine::tryPickupIngredient() {
         if (std::hypot(
             playerBody -> x - body -> x,
             playerBody -> y - body -> y
-        ) < 34.0f
+        ) < (playerBody->getWidth() + body->getWidth()) * 0.5f + 6.0f
         ) {
             carriedIndex = i;
             entity.returnTimer = 0.0f;
@@ -535,9 +541,33 @@ void Engine::updateIngredients() {
         if (entity.returnTimer > 0) {
             entity.returnTimer -= deltaTime;
             if (entity.returnTimer <= 0) {
-                entities.erase(entities.begin() + i);
-                if (carriedIndex > i) {
-                    --carriedIndex;
+                auto* body = entity.object->get<BodyComponent>();
+                if (body) {
+                    body->getBody()->SetLinearVelocity({0.0f, 0.0f});
+                    body->getBody()->SetAngularVelocity(0.0f);
+                    body->getBody()->SetEnabled(false);
+                    body->setType(b2_staticBody);
+                    body->vx = 0.0f;
+                    body->vy = 0.0f;
+                }
+                entity.respawnTimer = 2.0f;
+            }
+        } else if (entity.respawnTimer > 0.0f) {
+            entity.respawnTimer -= deltaTime;
+            if (entity.respawnTimer <= 0.0f) {
+                if (auto* body = entity.object->get<BodyComponent>()) {
+                    body->getBody()->SetLinearDamping(0.0f);
+                    body->getBody()->SetFixedRotation(true);
+                    for (
+                        b2Fixture* fixture = body->getBody()->GetFixtureList();
+                        fixture;
+                        fixture = fixture->GetNext()
+                    ) {
+                        fixture->SetRestitution(0.0f);
+                        fixture->SetSensor(true);
+                    }
+                    setEntityPosition(entity, entity.originX, entity.originY);
+                    body->getBody()->SetEnabled(true);
                 }
             }
         }
@@ -557,8 +587,8 @@ void Engine::handleCaught() {
         auto& item = entities[carriedIndex];
         auto* body = item.object -> get<BodyComponent>();
         auto* playerBody = player -> get<BodyComponent>();
-        float dropVelocityX = 0.0f;
-        float dropVelocityY = -80.0f;
+        float directionX = 1.0f;
+        float directionY = -0.5f;
         float closestMouseDistance = std::numeric_limits<float>::max();
 
         for (auto& entity : entities) {
@@ -576,22 +606,39 @@ void Engine::handleCaught() {
             const float distance = std::hypot(dx, dy);
             if (distance > 0.0f && distance < closestMouseDistance) {
                 closestMouseDistance = distance;
-                dropVelocityX = dx / distance * 150.0f;
-                dropVelocityY = dy / distance * 150.0f - 80.0f;
+                directionX = dx / distance;
+                directionY = dy / distance;
             }
         }
+
+        const float dropOffset =
+            (playerBody->getWidth() + body->getWidth()) * 0.5f + 6.0f;
+        const float dropX = playerBody->x + directionX * dropOffset;
+        const float dropY = playerBody->y + directionY * dropOffset;
 
         body -> getBody() -> SetEnabled(true);
         body -> setType(b2_dynamicBody);
         body -> getBody() -> SetTransform(
             {
-                playerBody -> x / PIXELS_PER_METER,
-                playerBody -> y / PIXELS_PER_METER
+                dropX / PIXELS_PER_METER,
+                dropY / PIXELS_PER_METER
             },
             0
         );
-        body -> getBody() -> SetLinearDamping(0.8f);
-        body -> setVelocity(dropVelocityX, dropVelocityY);
+        body->x = dropX;
+        body->y = dropY;
+        body -> getBody() -> SetLinearDamping(0.1f);
+        body -> getBody() -> SetFixedRotation(false);
+        body -> getBody() -> SetAngularVelocity(8.0f);
+        for (
+            b2Fixture* fixture = body->getBody()->GetFixtureList();
+            fixture;
+            fixture = fixture->GetNext()
+        ) {
+            fixture->SetRestitution(0.45f);
+            fixture->SetSensor(false);
+        }
+        body -> setVelocity(directionX * 300.0f, directionY * 300.0f);
         item.returnTimer = 3.0f;
         carriedIndex = -1;
     }
@@ -844,6 +891,29 @@ void Engine::update()
 
     if (deltaTime > 0.1f) {
         deltaTime = 0.1f;
+    }
+
+    if (state == State::GameOver) {
+        bool hasDroppedIngredients = false;
+        for (const auto& entity : entities) {
+            if (entity.kind == Kind::Ingredient &&
+                (entity.returnTimer > 0.0f || entity.respawnTimer > 0.0f)) {
+                hasDroppedIngredients = true;
+                break;
+            }
+        }
+
+        if (hasDroppedIngredients) {
+            world.Step(deltaTime, 8, 3);
+            for (auto& entity : entities) {
+                if (entity.kind == Kind::Ingredient && entity.returnTimer > 0.0f) {
+                    if (auto* body = entity.object->get<BodyComponent>()) {
+                        body->syncFromPhysics();
+                    }
+                }
+            }
+            updateIngredients();
+        }
     }
 
     if (state == State::Menu) {
@@ -1329,7 +1399,10 @@ void Engine::draw()
 
     for (int i = 0; i < (int)entities.size(); ++i) {
         if (i != carriedIndex) {
-            entities[i].object -> draw();
+            auto* body = entities[i].object->get<BodyComponent>();
+            if (!body || body->getBody()->IsEnabled()) {
+                entities[i].object->draw();
+            }
         }
     }
     if (carriedIndex >= 0 && carriedIndex < (int)entities.size()) {

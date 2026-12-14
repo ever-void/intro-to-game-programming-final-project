@@ -1,6 +1,6 @@
 Level:
   Name: Level 2
-  TileSize: 64
+  TileSize: 32
 
   Map:
     - "####################"

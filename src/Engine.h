@@ -42,6 +42,7 @@ class Engine : public b2ContactListener {
             int originX{};
             int originY{};
             float returnTimer{};
+            float respawnTimer{};
             float repathTimer{};
             float wanderTimer{};
             int pathIndex{};
