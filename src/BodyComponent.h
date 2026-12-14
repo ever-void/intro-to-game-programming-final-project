@@ -30,7 +30,7 @@ class BodyComponent : public Component {
         BodyComponent& operator=(const BodyComponent&) = delete;
 
         void update() override;
-        void draw() override {};
+        void draw() override;
 
         void syncFromPhysics();
         void setVelocity(float pxPerSecondX, float pxPerSecondY);

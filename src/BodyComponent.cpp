@@ -31,7 +31,7 @@ BodyComponent::BodyComponent(
         );
 
         // bodyDefinition.angle = startAngle * PI / 180.0f;
-        body = world -> CreateBody(&bodyDefinition);
+        body = world.CreateBody(&bodyDefinition);
         body -> GetUserData().pointer = reinterpret_cast<uintptr_t>(&parent);
 
         b2PolygonShape shape;

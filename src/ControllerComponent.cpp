@@ -41,11 +41,6 @@ void ControllerComponent::update() {
         // body -> angle = std::atan2(vy, vx) * 180.0f / PI;
     }
 
-    body->vx = vx * speed;
-    body->vy = vy * speed;
-
-}
-
-void ControllerComponent::draw() {
+    body->setVelocity(vx * speed, vy * speed);
 
 }

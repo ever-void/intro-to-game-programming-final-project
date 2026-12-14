@@ -6,33 +6,6 @@
 
 using json = nlohmann::json;
 
-bool SaveManager::save(const GameSave& data, const std::string& filename) {
-    
-    try {
-    
-    std::filesystem::create_directories("saves");
-
-    json file;
-    file["currentLevel"] = data.currentLevel;
-    file["remainingLives"] = data.remainingLives;
-    file["depositedIngredients"] = data.depositedIngredients;
-    file["gameProgress"] = data.gameProgress;
-
-    std::ofstream output(filename);
-
-    if (!output) {
-        return false;
-    }
-
-    output << file.dump(4);
-    return true;
-}
-    catch (const std::exception& e) {
-        std::cerr << "Error saving game: " << e.what() << std::endl;
-        return false;
-    }
-}
-
 bool SaveManager::load(GameSave& save, const std::string& path) {
     try {
         std::ifstream input(path);
@@ -83,7 +56,7 @@ bool SaveManager::save(
         if (!file) {
             return false;
         }
-        f << json.dump(4);
+        file << json.dump(4);
         return true;
     } catch (...) {
         return false;

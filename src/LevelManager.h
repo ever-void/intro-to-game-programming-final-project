@@ -6,7 +6,7 @@ class LevelManager {
         int currentLevel = 1;
     public:
         int getCurrentLevel() const;
-        void seCurrentLevel(int level);
+        void setCurrentLevel(int level);
         std::string getLevelFile() const;
 
         void nextLevel();

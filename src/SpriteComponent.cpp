@@ -18,8 +18,6 @@ SpriteComponent::SpriteComponent(
       width(width),
       height(height) {}
 
-void SpriteComponent::update() {}
-
 void SpriteComponent::draw() {
     BodyComponent* body =
         Parent().get<BodyComponent>();

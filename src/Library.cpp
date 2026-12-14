@@ -21,10 +21,9 @@ Library::Library(AssetManager& assetManager)
             world,
             body["x"].as<float>(640.0f), 
             body["y"].as<float>(360.0f), 
-            body["angle"].as<float>(0.0f),
-            b2_dynamicBody,
             45.0f,
-            45.0f
+            45.0f,
+            b2_dynamicBody
         );
 
         object -> add<SpriteComponent>(
@@ -49,10 +48,9 @@ Library::Library(AssetManager& assetManager)
             world,
             body["x"].as<float>(850.0f), 
             body["y"].as<float>(350.0f), 
-            body["angle"].as<float>(0.0f),
-            b2_dynamicBody,
             55.0f,
-            55.0f
+            55.0f,
+            b2_dynamicBody
         );
 
         object -> add<SpriteComponent>(
@@ -78,10 +76,9 @@ Library::Library(AssetManager& assetManager)
             world,
             body["x"].as<float>(0.0f), 
             body["y"].as<float>(250.0f), 
-            body["angle"].as<float>(0.0f),
-            b2_staticBody,
             45.0f,
-            45.0f
+            45.0f,
+            b2_staticBody
         );
 
         object -> add<SpriteComponent>(

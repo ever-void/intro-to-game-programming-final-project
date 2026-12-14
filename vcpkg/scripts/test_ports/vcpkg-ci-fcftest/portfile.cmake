@@ -1,8 +1,8 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO fcf-framework/fcfTest
-    REF "v1.2.7"
-    SHA512 afccefa455b0fb637b80aca064a2bf808b608c37cc06b615bc12acf67e16a455af6c57842f699dc44d75771475e8e8fa9c928197cbb9a4d2b3a7a65835c4047d
+    REF "v1.2.14"
+    SHA512 02a264fb7764d9bb931d6f6624d25c2e3c1ce95985b1b05b35e750b3f96708c0c36afc690c31c50d81341db7143a957efad4a9323754a9aa7577e15793d92d8b
 )
 
 # PATCH: Remove the legacy local include path and inject vcpkg package discovery

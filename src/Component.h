@@ -18,8 +18,4 @@ class Component {
         GameObject& Parent() {
             return parentObject;
         }
-
-        GameObject& Parent() {
-            return parentObject;
-        }
 };

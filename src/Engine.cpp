@@ -1,6 +1,7 @@
 #include "Engine.h"
 #include "BodyComponent.h"
 #include "SpriteComponent.h"
+#include "ControllerComponent.h"
 #include "Input.h"
 #include "Pathfinding.h"
 #include <yaml-cpp/yaml.h>
@@ -12,6 +13,7 @@
 #include <cmath>
 #include <array>
 #include <cctype>
+#include <limits>
 #include <unordered_map>
 
 namespace {
@@ -139,7 +141,7 @@ Engine::Entity& Engine::createEntity(
         kind == Kind::Ingredient
             ? b2_staticBody : b2_dynamicBody,
         1.0f,
-        kind == Kind::Ingredient
+        false
     );
 
     if (kind == Kind::Player) {
@@ -149,7 +151,7 @@ Engine::Entity& Engine::createEntity(
 
     object -> add<SpriteComponent>(
         renderer,
-        assets.get(textureName),
+        assets.getTexture(textureName),
         color,
         size,
         size
@@ -240,9 +242,9 @@ void Engine::loadLevel(int level, bool preserve) {
     mapOffsetX = (SCREEN_WIDTH - int(grid[0].size()) * tileSize) / 2;
     mapOffsetY = 130;
 
-    auto player = lv["Player"];
-    playerGridX = player["x"].as<int>();
-    playerGridY = player["y"].as<int>();
+    auto playerNode = lv["Player"];
+    playerGridX = playerNode["x"].as<int>();
+    playerGridY = playerNode["y"].as<int>();
 
     auto bowl = lv["Bowl"];
     bowlX = bowl["x"].as<int>();
@@ -292,10 +294,10 @@ void Engine::loadLevel(int level, bool preserve) {
     }
 
     SDL_Color color = 
-        name == "Bread" ? SDL_Color{218, 160, 75, 255} 
-            : name == "Cheese" ? SDL_Color{255, 220, 55, 255} 
-            : name == "Milk" ? SDL_Color{235, 245, 255, 255}
-            : name == "Flour" ? SDL_Color{235, 220, 190, 255} : SDL_Color{255, 190, 55, 255};
+        name == "bread" ? SDL_Color{218, 160, 75, 255} 
+            : name == "cheese" ? SDL_Color{255, 220, 55, 255} 
+            : name == "milk" ? SDL_Color{235, 245, 255, 255}
+            : name == "flour" ? SDL_Color{235, 220, 190, 255} : SDL_Color{255, 190, 55, 255};
 
         createEntity(
             Kind::Ingredient,
@@ -347,7 +349,7 @@ void Engine::setEntityPosition(
 Engine::Entity* Engine::findEntity(GameObject* object) {
     for (auto& entity : entities) {
         if (entity.object.get() == object) {
-            return &entity
+            return &entity;
         }
     }
     return nullptr;
@@ -390,7 +392,8 @@ void Engine::tryPickupIngredient() {
             playerBody -> y - body -> y
         ) < 34.0f
         ) {
-            carriedIndex = 1;
+            carriedIndex = i;
+            entity.returnTimer = 0.0f;
             body -> getBody() -> SetEnabled(false);
             break;
         }
@@ -478,7 +481,7 @@ void Engine::updateMice() {
                 auto candidate = candidates[
                     (
                         SDL_GetTicks() / 137 + 
-                        int(&entity - &entities[0] * 11)
+                        int(&entity - &entities[0]) * 11
                     ) % candidates.size()
                 ];
                 tx = candidate.first;
@@ -524,7 +527,7 @@ void Engine::updateMice() {
 }
 
 void Engine::updateIngredients() {
-    for (int i = 0; i < (int)entities.size(); ++i) {
+    for (int i = static_cast<int>(entities.size()) - 1; i >= 0; --i) {
         auto& entity = entities[i];
         if (entity.kind != Kind::Ingredient) {
             continue;
@@ -532,14 +535,10 @@ void Engine::updateIngredients() {
         if (entity.returnTimer > 0) {
             entity.returnTimer -= deltaTime;
             if (entity.returnTimer <= 0) {
-                auto* body = entity.object -> get<BodyComponent>();
-
-                body -> setType(b2_staticBody);
-                setEntityPosition(
-                    entity,
-                    entity.originX,
-                    entity.originY
-                );
+                entities.erase(entities.begin() + i);
+                if (carriedIndex > i) {
+                    --carriedIndex;
+                }
             }
         }
     }
@@ -558,17 +557,41 @@ void Engine::handleCaught() {
         auto& item = entities[carriedIndex];
         auto* body = item.object -> get<BodyComponent>();
         auto* playerBody = player -> get<BodyComponent>();
+        float dropVelocityX = 0.0f;
+        float dropVelocityY = -80.0f;
+        float closestMouseDistance = std::numeric_limits<float>::max();
+
+        for (auto& entity : entities) {
+            if (entity.kind != Kind::Mouse) {
+                continue;
+            }
+
+            auto* mouseBody = entity.object -> get<BodyComponent>();
+            if (!mouseBody) {
+                continue;
+            }
+
+            const float dx = playerBody->x - mouseBody->x;
+            const float dy = playerBody->y - mouseBody->y;
+            const float distance = std::hypot(dx, dy);
+            if (distance > 0.0f && distance < closestMouseDistance) {
+                closestMouseDistance = distance;
+                dropVelocityX = dx / distance * 150.0f;
+                dropVelocityY = dy / distance * 150.0f - 80.0f;
+            }
+        }
 
         body -> getBody() -> SetEnabled(true);
         body -> setType(b2_dynamicBody);
         body -> getBody() -> SetTransform(
             {
                 playerBody -> x / PIXELS_PER_METER,
-                playerbody -> y / PIXELS_PER_METER
+                playerBody -> y / PIXELS_PER_METER
             },
             0
         );
-        body -> setVelocity(0, 0);
+        body -> getBody() -> SetLinearDamping(0.8f);
+        body -> setVelocity(dropVelocityX, dropVelocityY);
         item.returnTimer = 3.0f;
         carriedIndex = -1;
     }
@@ -626,18 +649,41 @@ void Engine::updatePlaying() {
         ingredientBody -> y = playerBody -> y;
     }
     world.Step(deltaTime, 8, 3);
-    for (int i = 0; i < (int)entities.size(), ++i) {
+    for (int i = 0; i < (int)entities.size(); ++i) {
         if (i != carriedIndex) {
             if (auto* body = entities[i].object -> get<BodyComponent>()) {
                 body -> syncFromPhysics();
             }
         }
     }
+
+    if (carriedIndex >= 0) {
+        auto* playerBody = player -> get<BodyComponent>();
+        for (auto& entity : entities) {
+            if (entity.kind != Kind::Mouse) {
+                continue;
+            }
+
+            auto* mouseBody = entity.object -> get<BodyComponent>();
+            if (!mouseBody) {
+                continue;
+            }
+
+            const float catchDistance =
+                (playerBody->getWidth() + mouseBody->getWidth()) * 0.5f;
+            if (std::hypot(
+                playerBody->x - mouseBody->x,
+                playerBody->y - mouseBody->y
+            ) <= catchDistance) {
+                playerCaught = true;
+                break;
+            }
+        }
+    }
+
     handleCaught();
 
 }
-
-aaaaaaaaaaaaaaaaaaaaaaaa
 
 // void Engine::loadLevel(const std::string& levelPath)
 // {
@@ -805,7 +851,7 @@ void Engine::update()
             startNewGame();
         }
         if (Input::justPressed(SDL_SCANCODE_C) && hasContinue) {
-            continueGame;
+            continueGame();
         }
     } else if (state == State::Playing) {
         updatePlaying();
@@ -821,7 +867,7 @@ void Engine::update()
             restartLevel();
         }
         if (Input::justPressed(SDL_SCANCODE_M)) {
-            state == State::Menu;
+            state = State::Menu;
         }
     } else if (state == State::GameComplete) {
         if (Input::justPressed(SDL_SCANCODE_R)) {
@@ -831,14 +877,14 @@ void Engine::update()
             startNewGame();
         }
         if (Input::justPressed(SDL_SCANCODE_M)) {
-            state == State::Menu;
+            state = State::Menu;
         }
     } else if (state == State::GameOver) {
         if (Input::justPressed(SDL_SCANCODE_R)) {
             restartLevel();
         }
         if (Input::justPressed(SDL_SCANCODE_M)) {
-            state == State::Menu;
+            state = State::Menu;
         }
     }
 }
@@ -896,7 +942,7 @@ void Engine::BeginContact(b2Contact* contact)
     if (
         carriedIndex >= 0 && entityA && entityB && (
             (entityA -> kind == Kind::Player && entityB -> kind == Kind::Mouse) ||
-            (entityB -> kind == Kidn::Player && entityA -> kind == Kind::Mouse)
+            (entityB -> kind == Kind::Player && entityA -> kind == Kind::Mouse)
         )
     ) {
         playerCaught = true;
@@ -976,16 +1022,16 @@ void Engine::drawMap() {
             };
             char tile = grid[y][x];
             SDL_Texture* texture = 
-                tile == '#' ? assets.get("wall") : 
-                tile == 'I' ? assets.get("island") : 
-                assets.get("floor");
+                tile == '#' ? assets.getTexture("wall") : 
+                tile == 'I' ? assets.getTexture("island") : 
+                assets.getTexture("floor");
 
                 if (texture) {
                     SDL_RenderCopy(
                         renderer,
                         texture,
                         nullptr,
-                        &renderer
+                        &rect
                     );
                 } else {
                     if (tile == '#') {
@@ -1001,12 +1047,12 @@ void Engine::drawMap() {
                             renderer, 205, 190, 165, 255
                         );
                     }
-                    SDL_RenderFillRect(renderer, &renderer);
+                    SDL_RenderFillRect(renderer, &rect);
                 }
                 SDL_SetRenderDrawColor(
                     renderer, 0, 0, 0, 35
                 );
-                SDL_RenderDrawRect(renderer, &renderer);
+                SDL_RenderDrawRect(renderer, &rect);
 
         }
     }
@@ -1017,10 +1063,10 @@ void Engine::drawMap() {
         36,
         28
     };
-    if (assets.get("bowl")) {
+    if (assets.getTexture("bowl")) {
         SDL_RenderCopy(
             renderer,
-            assets.get("bowl"),
+            assets.getTexture("bowl"),
             nullptr,
             &bowl
         );
@@ -1029,7 +1075,7 @@ void Engine::drawMap() {
             renderer,
             120, 190, 210, 255
         );
-        SDL_RenderFillRect(renderer, &bowl)
+        SDL_RenderFillRect(renderer, &bowl);
         SDL_SetRenderDrawColor(
             renderer,
             240, 250, 255, 255
@@ -1038,16 +1084,97 @@ void Engine::drawMap() {
     }
 }
 
-// void Engine::drawText(
-//     const std::string& string,
-//     int x,
-//     int y,
-//     int scale,
-//     SDL_Color color
-// ) {
-//     SDL_SetRender
-// come back later???
-// }
+void Engine::drawText(
+    const std::string& text,
+    int x,
+    int y,
+    int scale,
+    SDL_Color color
+) {
+    SDL_SetRenderDrawColor(
+        renderer,
+        color.r,
+        color.g,
+        color.b,
+        color.a
+    );
+
+    int cursor = x;
+    for (char character : text) {
+        if (character >= 'a' && character <= 'z') {
+            character = static_cast<char>(character - 'a' + 'A');
+        }
+
+        const char* pattern = nullptr;
+        switch (character) {
+            case 'A': pattern = "01110" "10001" "10001" "11111" "10001" "10001" "10001"; break;
+            case 'B': pattern = "11110" "10001" "10001" "11110" "10001" "10001" "11110"; break;
+            case 'C': pattern = "01111" "10000" "10000" "10000" "10000" "10000" "01111"; break;
+            case 'D': pattern = "11110" "10001" "10001" "10001" "10001" "10001" "11110"; break;
+            case 'E': pattern = "11111" "10000" "10000" "11110" "10000" "10000" "11111"; break;
+            case 'F': pattern = "11111" "10000" "10000" "11110" "10000" "10000" "10000"; break;
+            case 'G': pattern = "01111" "10000" "10000" "10111" "10001" "10001" "01111"; break;
+            case 'H': pattern = "10001" "10001" "10001" "11111" "10001" "10001" "10001"; break;
+            case 'I': pattern = "11111" "00100" "00100" "00100" "00100" "00100" "11111"; break;
+            case 'J': pattern = "00111" "00010" "00010" "00010" "10010" "10010" "01100"; break;
+            case 'K': pattern = "10001" "10010" "10100" "11000" "10100" "10010" "10001"; break;
+            case 'L': pattern = "10000" "10000" "10000" "10000" "10000" "10000" "11111"; break;
+            case 'M': pattern = "10001" "11011" "10101" "10101" "10001" "10001" "10001"; break;
+            case 'N': pattern = "10001" "11001" "10101" "10011" "10001" "10001" "10001"; break;
+            case 'O': pattern = "01110" "10001" "10001" "10001" "10001" "10001" "01110"; break;
+            case 'P': pattern = "11110" "10001" "10001" "11110" "10000" "10000" "10000"; break;
+            case 'R': pattern = "11110" "10001" "10001" "11110" "10100" "10010" "10001"; break;
+            case 'S': pattern = "01111" "10000" "10000" "01110" "00001" "00001" "11110"; break;
+            case 'T': pattern = "11111" "00100" "00100" "00100" "00100" "00100" "00100"; break;
+            case 'U': pattern = "10001" "10001" "10001" "10001" "10001" "10001" "01110"; break;
+            case 'V': pattern = "10001" "10001" "10001" "10001" "10001" "01010" "00100"; break;
+            case 'W': pattern = "10001" "10001" "10001" "10101" "10101" "10101" "01010"; break;
+            case 'Y': pattern = "10001" "10001" "01010" "00100" "00100" "00100" "00100"; break;
+            case '0': pattern = "01110" "10001" "10011" "10101" "11001" "10001" "01110"; break;
+            case '1': pattern = "00100" "01100" "00100" "00100" "00100" "00100" "01111"; break;
+            case '2': pattern = "01110" "10001" "00001" "01110" "10000" "10000" "11111"; break;
+            case '3': pattern = "11110" "00001" "00001" "01110" "00001" "00001" "11110"; break;
+            case '4': pattern = "10010" "10010" "10010" "11111" "00010" "00010" "00010"; break;
+            case '5': pattern = "11111" "10000" "10000" "11110" "00001" "00001" "11110"; break;
+            case '6': pattern = "01110" "10000" "10000" "11110" "10001" "10001" "01110"; break;
+            case '7': pattern = "11111" "00001" "00010" "00100" "01000" "01000" "01000"; break;
+            case '8': pattern = "01110" "10001" "10001" "01110" "10001" "10001" "01110"; break;
+            case '9': pattern = "01110" "10001" "10001" "01111" "00001" "00001" "01110"; break;
+            case '/': pattern = "00001" "00010" "00010" "00100" "01000" "01000" "10000"; break;
+            case ':': pattern = "00000" "00100" "00100" "00000" "00100" "00100" "00000"; break;
+            case '-': pattern = "00000" "00000" "00000" "11111" "00000" "00000" "00000"; break;
+            default: pattern = nullptr; break;
+        }
+
+        if (pattern) {
+            for (int row = 0; row < 7; ++row) {
+                for (int column = 0; column < 5; ++column) {
+                    if (pattern[row * 5 + column] == '1') {
+                        SDL_Rect pixel{
+                            cursor + column * scale,
+                            y + row * scale,
+                            scale,
+                            scale
+                        };
+                        SDL_RenderFillRect(renderer, &pixel);
+                    }
+                }
+            }
+        }
+
+        cursor += 6 * scale;
+    }
+}
+
+void Engine::drawCentered(
+    const std::string& text,
+    int y,
+    int scale,
+    SDL_Color color
+) {
+    const int width = static_cast<int>(text.size()) * 6 * scale;
+    drawText(text, (SCREEN_WIDTH - width) / 2, y, scale, color);
+}
 
 void Engine::drawHUD() {
     SDL_SetRenderDrawColor(
@@ -1118,6 +1245,7 @@ void Engine::drawOverlay(
         SDL_BLENDMODE_BLEND
     );
     SDL_SetRenderDrawColor(
+        renderer,
         10, 15, 25, 220
     );
     SDL_Rect box{
@@ -1131,7 +1259,7 @@ void Engine::drawOverlay(
         renderer,
         220, 195, 155, 255
     );
-    SDL_RecnderDrawRect(renderer, &box);
+    SDL_RenderDrawRect(renderer, &box);
     drawCentered(
         title,
         230,
@@ -1156,7 +1284,7 @@ void Engine::drawMenu() {
         renderer,
         32, 43, 52, 255
     );
-    SDL_RenderClear(rrenderer);
+    SDL_RenderClear(renderer);
     drawCentered(
         "COOKING CHAOS",
         170,
@@ -1213,23 +1341,23 @@ void Engine::draw()
             24,
             20
         };
-        if (assets.get(held.name)) {
+        if (assets.getTexture(held.name)) {
             SDL_RenderCopy(
                 renderer,
-                assets.get(held.name),
+                assets.getTexture(held.name),
                 nullptr,
-                &renderer
+                &rect
             );
         } else {
             SDL_SetRenderDrawColor(
                 renderer,
                 255, 220, 80, 255
             );
-            SDL_RenderFillRect(renderer, &renderer);
+            SDL_RenderFillRect(renderer, &rect);
         }
     }
     if (state == State::LevelComplete) {
-        drawOveray(
+        drawOverlay(
             "LEVEL 1 COMPLETE!",
             {
                 "GREAT JOB - GRILLED CHEESE IS READY!",

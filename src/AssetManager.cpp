@@ -7,9 +7,6 @@
 
 using json = nlohmann::json;
 
-AssetManager::AssetManager(SDL_Renderer* renderer)
-    : renderer(renderer) {}
-
 AssetManager::~AssetManager() {
     for (auto& asset : textures) {
         if (asset.second) {

@@ -2,10 +2,12 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO FreeRDP/FreeRDP
     REF "${VERSION}"
-    SHA512 75614c8e912840d0d1c312f591129336cbdce4944d2c51e62e09928b49a593c0895862facf418351fa865dc7af06a96421484d770fa35af3d95e6b6fd7d8349d
+    SHA512 2b0a01974201120dc9bc9e5935fb6f9f9339d8176b49f9dd1e56c5f991ac913d784e18bfaf3f662e6adfe5d1b64201de4c99e047bef2d81545ca71d2215ac9e4
     HEAD_REF master
     PATCHES
         dependencies.patch
+        android-cpu-features.patch
+        android-find-root-path.patch
         ffmpeg.diff
         fix-aom-target.patch
         fix-cjson-config.patch
@@ -170,6 +172,4 @@ vcpkg_install_copyright(
         "${SOURCE_PATH}/channels/audin/client/opensles/opensl_io.c"
         "${SOURCE_PATH}/winpr/libwinpr/crypto/md4.c"
         "${SOURCE_PATH}/winpr/libwinpr/crypto/md5.c"
-        "${SOURCE_PATH}/winpr/libwinpr/sysinfo/cpufeatures/NOTICE"
-        "${SOURCE_PATH}/winpr/libwinpr/sysinfo/cpufeatures/cpu-features.h"
 )

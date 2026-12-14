@@ -48,7 +48,7 @@ Pathfinding::findPath(
         int id;
         float f;
         bool operator<(const Queue& o) const {
-            return f > 0,f;
+            return f > o.f;
         }
     };
 
@@ -66,7 +66,8 @@ Pathfinding::findPath(
     const int dy[4] = {0, 0, 1, -1};
 
     while (!open.empty()) {
-        int cur = open.top(),id;
+        Queue current = open.top();
+        int cur = current.id;
         open.pop();
 
         if (cur == goal) {
@@ -100,9 +101,7 @@ Pathfinding::findPath(
             }
         }
     }
-    if (
-        start != goal == !came.count(goal)
-    ) {
+    if (start != goal && !came.count(goal)) {
         return empty;
     }
 

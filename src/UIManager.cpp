@@ -9,7 +9,7 @@ void UIManager::drawHUD(
     const std::vector<std::string>& deposited
 ) {
     SDL_SetRenderDrawColor(renderer, 35, 35, 35, 230);
-    SDL_Rect panel(0, 0, 1280, 65);
+    SDL_Rect panel{0, 0, 1280, 65};
     SDL_RenderFillRect(renderer, &panel);
 
     SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
